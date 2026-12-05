@@ -1,5 +1,5 @@
-const SB_URL = 'https://mccctqiokfdsfbelxcxt.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jY2N0cWlva2Zkc2ZiZWx4Y3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjIwMTAsImV4cCI6MjExMjAzODAxMH0.bVp4dzj6Fwb8nUIP3Dok4KpnfyPpyivmP2tKGATyWrI';
+const SB_URL = 'https://GANTI-PROJECT.supabase.co';
+const SB_KEY = 'GANTI-ANON-KEY';
 const ADMIN_PHONE = '62882006038555';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
@@ -92,7 +92,7 @@ async function syncList() {
   if (!error && data) {
     data.forEach(m => { const pid = m.sender_id === me.id ? m.receiver_id : m.sender_id; (byPeer[pid] ??= []).push(m); });
     Object.entries(byPeer).forEach(([pid, arr]) => {
-      const tmps = getCache(pid).filter(x => String(x.id).startsWith('tmp'));
+      const tmps = getCache(pid).filter(x => /^(tmp|rx)/.test(String(x.id)));
       jset(cacheKey(pid), arr.concat(tmps).slice(-500));
     });
   }
@@ -170,7 +170,7 @@ async function openChat(id) {
     .or(`and(sender_id.eq.${me.id},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${me.id})`)
     .order('created_at').limit(500);
   if (!error && data) {
-    const tmps = getCache(id).filter(x => String(x.id).startsWith('tmp'));
+    const tmps = getCache(id).filter(x => /^(tmp|rx)/.test(String(x.id)));
     jset(cacheKey(id), data.concat(tmps)); renderMsgs();
   }
 }
@@ -194,6 +194,13 @@ async function sendText() {
   $('inMsg').value = '';
   const tmp = { id: 'tmp' + Date.now(), sender_id: me.id, receiver_id: peer.id, kind: 'text', content: text, created_at: new Date().toISOString() };
   addPeer(peer.id); putMsg(peer.id, tmp); renderMsgs(); renderList();
+  if (!navigator.onLine && NB) { // offline: kirim lewat Nearby
+    const sent = { ...tmp, id: 'rx' + tmp.id };
+    jset(cacheKey(peer.id), getCache(peer.id).map(x => (x.id === tmp.id ? sent : x)));
+    renderMsgs();
+    NB.broadcast(JSON.stringify({ t: 'msg', m: tmp }));
+    return;
+  }
   const ob = jget('outbox', []);
   ob.push({ tmp: tmp.id, pid: peer.id, row: { sender_id: me.id, receiver_id: peer.id, kind: 'text', content: text } });
   jset('outbox', ob);
@@ -357,11 +364,15 @@ function renderSet() {
   $('setName').innerHTML = `${esc(me.name)} ${me.verified ? BADGE : ''}`;
   $('setPhone').textContent = me.phone;
   $('inNewName').value = me.name;
+  $('setAbout').textContent = localStorage.getItem('about') || 'Atur isi Tentang';
 }
 $('btnOpenSet').onclick = () => { renderSet(); go('sSet'); };
 $('btnSetBack').onclick = () => go('sList');
 $('btnEditName').onclick = () => { renderSet(); $('nameSheet').classList.add('on'); };
 $('btnCloseName').onclick = () => $('nameSheet').classList.remove('on');
+$('btnEditAbout').onclick = () => { $('inAbout').value = localStorage.getItem('about') || ''; $('aboutSheet').classList.add('on'); };
+$('btnSaveAbout').onclick = () => { localStorage.setItem('about', $('inAbout').value.trim()); renderSet(); $('aboutSheet').classList.remove('on'); };
+$('btnCloseAbout').onclick = () => $('aboutSheet').classList.remove('on');
 
 $('btnSaveName').onclick = async () => {
   const n = $('inNewName').value.trim();
@@ -385,9 +396,28 @@ $('inAvatar').onchange = async e => {
 
 $('btnLogout').onclick = async () => {
   await sb.auth.signOut();
-  Object.keys(localStorage).filter(k => k.startsWith('c_') || k === 'peerIds' || k === 'profiles' || k === 'me')
+  Object.keys(localStorage).filter(k => k.startsWith('c_') || k === 'peerIds' || k === 'profiles' || k === 'me' || k === 'about')
     .forEach(k => localStorage.removeItem(k));
   location.reload();
+};
+
+// ---------- MODE OFFLINE (APK Android, Nearby Connections) ----------
+const NB = window.AndroidBridge || null;
+window.nearbyEvent = (type, data) => {
+  if (!me) return;
+  if (type === 'connected') { if (NB) NB.broadcast(JSON.stringify({ t: 'hello', id: me.id, name: me.name, phone: me.phone })); return; }
+  if (type !== 'payload') return;
+  const msg = JSON.parse(data);
+  if (msg.t === 'hello') {
+    peers[msg.id] = { ...(peers[msg.id] || {}), id: msg.id, name: msg.name, phone: msg.phone };
+    jset('profiles', peers); addPeer(msg.id); renderList(); return;
+  }
+  if (msg.t === 'msg' && msg.m.receiver_id === me.id) {
+    addPeer(msg.m.sender_id);
+    putMsg(msg.m.sender_id, { ...msg.m, id: 'rx' + msg.m.id });
+    if (peer && peer.id === msg.m.sender_id) renderMsgs();
+    renderList();
+  }
 };
 
 // ---------- INIT ----------
