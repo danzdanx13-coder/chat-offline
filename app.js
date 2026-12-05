@@ -1,5 +1,5 @@
-const SB_URL = 'https://mccctqiokfdsfbelxcxt.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jY2N0cWlva2Zkc2ZiZWx4Y3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjIwMTAsImV4cCI6MjExMjAzODAxMH0.bVp4dzj6Fwb8nUIP3Dok4KpnfyPpyivmP2tKGATyWrI';
+const SB_URL = 'https://GANTI-PROJECT.supabase.co';
+const SB_KEY = 'GANTI-ANON-KEY';
 const ADMIN_PHONE = '62882006038555';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
@@ -118,15 +118,22 @@ function renderList() {
       <div class="sub">${esc(prev)}</div></div><div class="tm">${tm}</div></div>`;
   }).join('') || '<p class="empty">Belum ada chat. Tekan + untuk mulai.</p>';
   document.querySelectorAll('#chatList .row').forEach(r => r.onclick = () => openChat(r.dataset.id));
+  filterChats();
 }
 
-$('btnNewChat').onclick = () => $('newBox').classList.toggle('hide');
+const filterChats = () => {
+  const q = $('inSearch').value.trim().toLowerCase();
+  document.querySelectorAll('#chatList .row').forEach(r => { r.style.display = r.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+};
+$('inSearch').oninput = filterChats;
+$('btnNewChat').onclick = () => $('newSheet').classList.add('on');
+$('btnCloseNew').onclick = () => $('newSheet').classList.remove('on');
 $('btnStartChat').onclick = async () => {
   const phone = fullPhone($('inTargetCc').value, $('inTarget').value);
   const { data, error } = await sb.from('profiles').select('id,phone,name,avatar_url,verified').eq('phone', phone).maybeSingle();
   if (error || !data) return alert('Nomor tidak terdaftar.');
   peers[data.id] = data; jset('profiles', peers); addPeer(data.id);
-  $('newBox').classList.add('hide'); $('inTarget').value = '';
+  $('newSheet').classList.remove('on'); $('inTarget').value = '';
   openChat(data.id);
 };
 function addPeer(id) {
@@ -143,13 +150,14 @@ function putMsg(pid, m) {
   jset(cacheKey(pid), arr.slice(-500));
 }
 
+const TICK = '<svg class="tk" viewBox="0 0 16 11"><path d="M1 6l3 3 6-7M5 6l3 3 6-7" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function renderMsgs() {
   if (!peer) return;
   $('msgs').innerHTML = getCache(peer.id).map(m => {
     const mine = m.sender_id === me.id;
     const body = m.kind === 'voice' ? `<audio controls src="${esc(m.media_url)}"></audio>` : esc(m.content);
     const t = new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    return `<div class="bub ${mine ? 'me' : ''} ${String(m.id).startsWith('tmp') ? 'q' : ''}">${body}<small>${t}</small></div>`;
+    return `<div class="bub ${mine ? 'me' : ''} ${String(m.id).startsWith('tmp') ? 'q' : ''}">${body}<small>${t}${mine && !String(m.id).startsWith('tmp') ? TICK : ''}</small></div>`;
   }).join('');
   $('msgs').scrollTop = $('msgs').scrollHeight;
 }
@@ -352,13 +360,15 @@ function renderSet() {
 }
 $('btnOpenSet').onclick = () => { renderSet(); go('sSet'); };
 $('btnSetBack').onclick = () => go('sList');
+$('btnEditName').onclick = () => { renderSet(); $('nameSheet').classList.add('on'); };
+$('btnCloseName').onclick = () => $('nameSheet').classList.remove('on');
 
 $('btnSaveName').onclick = async () => {
   const n = $('inNewName').value.trim();
   if (!n) return;
   const { error } = await sb.from('profiles').update({ name: n }).eq('id', me.id);
   if (error) return $('setErr').textContent = error.message;
-  me.name = n; saveMe(); renderSet(); $('setErr').textContent = '';
+  me.name = n; saveMe(); renderSet(); $('setErr').textContent = ''; $('nameSheet').classList.remove('on');
 };
 
 $('inAvatar').onchange = async e => {
