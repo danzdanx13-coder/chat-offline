@@ -1,11 +1,11 @@
-const SB_URL = 'https://mccctqiokfdsfbelxcxt.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jY2N0cWlva2Zkc2ZiZWx4Y3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjIwMTAsImV4cCI6MjExMjAzODAxMH0.bVp4dzj6Fwb8nUIP3Dok4KpnfyPpyivmP2tKGATyWrI';
+const SB_URL = 'https://GANTI-PROJECT.supabase.co';
+const SB_KEY = 'GANTI-ANON-KEY';
 const ADMIN_PHONE = '62882006038555';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BADGE = '<svg class="verify" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1D9BF0" stroke="#000" stroke-width="2"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BADGE = '<svg class="verify" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1D9BF0"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const normPhone = p => String(p).replace(/\D/g, '');
 const emailOf = p => p + '@mail.chat';
 const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -18,44 +18,59 @@ const avHtml = p => p && p.avatar_url ? `<img src="${esc(p.avatar_url)}">` : esc
 let me = null, peer = null, peers = {}, rtc = null, pc = null, localStream = null;
 let callPeer = null, pendingIce = [], reg = false, recorder = null, chunks = [], flushing = false;
 
-// ---------- LOGIN ----------
-$('toggleReg').onclick = e => {
-  e.preventDefault(); reg = !reg;
-  $('regBox').classList.toggle('hide', !reg);
-  $('authTitle').textContent = reg ? 'DAFTAR' : 'LOGIN NOMOR';
-  $('btnAuth').textContent = reg ? 'DAFTAR' : 'MASUK';
-  $('toggleReg').textContent = reg ? 'Sudah punya akun? Login' : 'Belum punya akun? Daftar';
+// ---------- LOGIN (cukup nomor HP, tanpa OTP dan tanpa password) ----------
+const COUNTRIES = [['62','Indonesia'],['60','Malaysia'],['65','Singapura'],['63','Filipina'],['66','Thailand'],['84','Vietnam'],['91','India'],['966','Arab Saudi'],['61','Australia'],['81','Jepang'],['82','Korea Selatan'],['44','Inggris'],['1','Amerika Serikat']];
+const ccOpts = COUNTRIES.map(([c, n]) => `<option value="${c}">${n} (+${c})</option>`).join('');
+$('inCountry').innerHTML = ccOpts;
+$('inTargetCc').innerHTML = ccOpts;
+const fullPhone = (cc, local) => {
+  let d = String(local).replace(/\D/g, '').replace(/^0+/, '');
+  if (d.startsWith(cc) && d.length > cc.length + 6) d = d.slice(cc.length); // kode negara ikut diketik
+  return cc + d;
+};
+const setErr = m => { $('authErr').textContent = m; };
+const showStep = s => ['stepPhone', 'stepName'].forEach(id => $(id).classList.toggle('hide', id !== s));
+let authPhone = '';
+
+// Nomor = akun. Password dibuat otomatis dari nomor, jadi user tidak mengisi apa pun.
+$('btnSendOtp').onclick = async () => {
+  setErr('');
+  authPhone = fullPhone($('inCountry').value, $('inPhone').value);
+  if (authPhone.length < 8) return setErr('Nomor tidak valid.');
+  const email = emailOf(authPhone), password = 'chat-' + authPhone;
+  $('btnSendOtp').disabled = true;
+  let { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) {
+    const r = await sb.auth.signUp({ email, password });
+    if (r.error) error = r.error;
+    else if (!r.data.session) error = { message: 'Matikan "Confirm email" di Supabase lalu coba lagi.' };
+    else error = null;
+  }
+  $('btnSendOtp').disabled = false;
+  if (error) return setErr(error.message);
+  start();
 };
 
-$('btnAuth').onclick = async () => {
-  const phone = normPhone($('inPhone').value), pass = $('inPass').value, name = $('inName').value.trim();
-  $('authErr').textContent = '';
-  if (phone.length < 8 || pass.length < 6 || (reg && !name)) {
-    $('authErr').textContent = 'Lengkapi nama, nomor, dan password (min 6).'; return;
-  }
-  let res;
-  if (reg) {
-    res = await sb.auth.signUp({ email: emailOf(phone), password: pass });
-    if (res.error) { $('authErr').textContent = res.error.message; return; }
-    if (res.data.session) {
-      const ins = await sb.from('profiles').insert({ id: res.data.user.id, phone, name });
-      if (ins.error) { $('authErr').textContent = 'Nomor sudah terdaftar.'; return; }
-    }
-  } else {
-    res = await sb.auth.signInWithPassword({ email: emailOf(phone), password: pass });
-  }
-  if (res.error) { $('authErr').textContent = res.error.message; return; }
-  if (!res.data.session) { $('authErr').textContent = 'Matikan "Confirm email" di Supabase lalu coba lagi.'; return; }
+$('btnSaveProfile').onclick = async () => {
+  setErr('');
+  const name = $('inName').value.trim();
+  if (!name) return setErr('Isi nama dulu.');
+  const { data: { session } } = await sb.auth.getSession();
+  const { error } = await sb.from('profiles').insert({ id: session.user.id, phone: authPhone, name });
+  if (error) return setErr('Nomor sudah terdaftar.');
   start();
 };
 
 // ---------- START ----------
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) return go('sLogin');
-  const cached = jget('me', null);
+  if (!session) { showStep('stepPhone'); return go('sLogin'); }
   const { data: prof, error } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
-  me = (!error && prof) ? prof : (cached || { id: session.user.id, phone: session.user.email.split('@')[0], name: 'User', verified: false });
+  if (!error && !prof) {
+    authPhone = normPhone(session.user.phone || session.user.email.split('@')[0]);
+    showStep('stepName'); return go('sLogin');
+  }
+  me = (!error && prof) ? prof : (jget('me', null) || { id: session.user.id, phone: normPhone(session.user.phone || session.user.email.split('@')[0]), name: 'User', verified: false });
   jset('me', me);
   peers = jget('profiles', {});
 
@@ -97,16 +112,17 @@ function renderList() {
     const p = peers[id] || { name: '...' };
     const arr = getCache(id), last = arr[arr.length - 1];
     const prev = last ? (last.kind === 'voice' ? 'Voice note' : last.content) : 'Belum ada pesan';
+    const tm = last ? new Date(last.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
     return `<div class="row" data-id="${id}"><div class="av">${avHtml(p)}</div>
-      <div style="min-width:0;flex:1"><div class="nm">${esc(p.name)} ${p.verified ? BADGE : ''}</div>
-      <div class="sub">${esc(prev)}</div></div></div>`;
-  }).join('') || '<p style="padding:12px">Belum ada chat. Tekan + untuk mulai.</p>';
+      <div class="mid"><div class="nm">${esc(p.name)} ${p.verified ? BADGE : ''}</div>
+      <div class="sub">${esc(prev)}</div></div><div class="tm">${tm}</div></div>`;
+  }).join('') || '<p class="empty">Belum ada chat. Tekan + untuk mulai.</p>';
   document.querySelectorAll('#chatList .row').forEach(r => r.onclick = () => openChat(r.dataset.id));
 }
 
 $('btnNewChat').onclick = () => $('newBox').classList.toggle('hide');
 $('btnStartChat').onclick = async () => {
-  const phone = normPhone($('inTarget').value);
+  const phone = fullPhone($('inTargetCc').value, $('inTarget').value);
   const { data, error } = await sb.from('profiles').select('id,phone,name,avatar_url,verified').eq('phone', phone).maybeSingle();
   if (error || !data) return alert('Nomor tidak terdaftar.');
   peers[data.id] = data; jset('profiles', peers); addPeer(data.id);
@@ -323,7 +339,7 @@ $('btnHangup').onclick = () => endCall(true);
 $('btnMute').onclick = () => {
   if (!localStream) return;
   const t = localStream.getAudioTracks()[0];
-  if (t) { t.enabled = !t.enabled; $('btnMute').style.background = t.enabled ? '' : '#FF6B9D'; }
+  if (t) { t.enabled = !t.enabled; $('btnMute').style.background = t.enabled ? '' : '#ea0038'; }
 };
 
 // ---------- PENGATURAN PROFIL ----------

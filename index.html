@@ -2,135 +2,152 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Chat Offline</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Chat</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#FFE600">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#008069">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--y:#FFE600;--p:#FF6B9D;--c:#00D1FF;--g:#7CFF6B;--bg:#FFF8E7;--k:#000;--w:#fff;--blue:#1D9BF0}
+:root{--teal:#008069;--green:#00a884;--bg:#efeae2;--out:#d9fdd3;--gray:#667781;--line:#e9edef;--red:#ea0038}
 html,body{height:100%}
-body{font-family:'Space Grotesk',system-ui,sans-serif;background:var(--bg);color:var(--k);font-weight:700;overflow:hidden}
+body{font-family:-apple-system,Roboto,"Segoe UI",Helvetica,Arial,sans-serif;background:#fff;color:#111b21;font-size:15px;overflow:hidden}
+button,input,select{font:inherit}
 .screen{display:none;flex-direction:column;height:100%}
 .screen.on{display:flex}
-header{display:flex;align-items:center;gap:10px;padding:12px;background:var(--y);border-bottom:4px solid var(--k)}
-header h1{font-size:20px;flex:1;display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.btn{border:3px solid var(--k);background:var(--w);padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;box-shadow:4px 4px 0 var(--k);color:var(--k);display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--k)}
-.btn.p{background:var(--p)}.btn.c{background:var(--c)}.btn.g{background:var(--g)}.btn.y{background:var(--y)}
-.ic{width:22px;height:22px;flex:none}
-.icbtn{width:44px;height:44px;padding:0}
-.card{background:var(--w);border:3px solid var(--k);box-shadow:6px 6px 0 var(--k);padding:16px;margin:12px}
-input,textarea{width:100%;border:3px solid var(--k);padding:12px;font:inherit;font-weight:500;background:var(--w);box-shadow:3px 3px 0 var(--k);outline:none;margin-bottom:12px}
-input:focus{background:#fffbe0}
-.stack{display:flex;flex-direction:column;gap:10px}
-.verify{width:18px;height:18px;flex:none;display:inline-block;vertical-align:middle}
-.list{flex:1;overflow-y:auto;padding:12px}
-.row{display:flex;align-items:center;gap:12px;border:3px solid var(--k);background:var(--w);box-shadow:4px 4px 0 var(--k);padding:12px;margin-bottom:14px;cursor:pointer}
-.av{width:48px;height:48px;border:3px solid var(--k);background:var(--c);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-weight:700;font-size:18px}
-.av img{width:100%;height:100%;object-fit:cover}
-.nm{display:flex;align-items:center;gap:4px;font-size:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.sub{font-size:13px;font-weight:500;color:#444;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
-.bub{max-width:78%;border:3px solid var(--k);box-shadow:3px 3px 0 var(--k);padding:10px 12px;background:var(--w);word-wrap:break-word;font-weight:500}
-.bub.me{align-self:flex-end;background:var(--y)}
-.bub small{display:block;font-size:11px;margin-top:4px;color:#333;font-weight:700}
-.bub audio{width:220px;max-width:100%}
-.bub{white-space:pre-wrap}
-.bub.q::after{content:' ...';font-size:11px}
-.comp{display:flex;gap:8px;padding:10px;border-top:4px solid var(--k);background:var(--w)}
-.comp input{margin:0;flex:1}
-.rec{background:var(--p)!important;animation:pulse 1s infinite}
-@keyframes pulse{50%{transform:scale(1.05)}}
-.badge-off{position:fixed;top:0;left:0;right:0;background:var(--p);text-align:center;padding:4px;border-bottom:3px solid var(--k);font-size:13px;display:none;z-index:9}
-.badge-off.on{display:block}
-#call{position:fixed;inset:0;background:var(--k);display:none;flex-direction:column;z-index:20}
-#call.on{display:flex}
-#call video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#222}
-#lv{inset:auto!important;right:12px;top:12px;width:110px!important;height:150px!important;border:3px solid var(--w);z-index:2}
-#call .bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:12px;justify-content:center;padding:14px;background:var(--y);border-top:4px solid var(--k);z-index:3}
-#call .st{position:absolute;left:12px;top:12px;background:var(--y);border:3px solid var(--k);padding:6px 10px;z-index:3}
 .hide{display:none!important}
+.hdr{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));min-height:56px;background:var(--teal);color:#fff}
+.hdr h1{font-size:19px;font-weight:500;flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ib{width:40px;height:40px;border:0;background:none;color:#fff;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;flex:none}
+.ib:active{background:rgba(255,255,255,.15)}
+.ib svg,.pm svg,.send svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.verify{width:16px;height:16px;flex:none}
+.btn{display:block;width:100%;border:0;background:var(--green);color:#fff;padding:12px;border-radius:24px;font-weight:500;cursor:pointer;text-align:center}
+.btn.ghost{background:none;color:var(--teal);text-align:left;padding-left:0}
+.btn.danger{background:var(--red)}
+.btn:disabled{opacity:.5}
+.field{width:100%;border:0;border-bottom:2px solid var(--green);padding:10px 2px;font-size:16px;outline:0;background:none;margin-bottom:18px}
+.phrow{display:flex;gap:10px;align-items:flex-end;margin-bottom:18px}
+.phrow select{border:0;border-bottom:2px solid var(--green);padding:10px 4px;background:none;font-size:15px;outline:0;max-width:150px}
+.phrow .field{flex:1;margin:0}
+.auth{max-width:420px;width:100%;margin:0 auto;padding:32px 24px}
+.auth .hint{color:var(--gray);font-size:14px;margin-bottom:24px;text-align:center}
+.auth .link{background:none;border:0;color:var(--teal);margin-top:14px;cursor:pointer;display:block;width:100%}
+.sec{padding:16px;display:flex;flex-direction:column;gap:14px}
+.newbox{padding:12px 16px;border-bottom:1px solid var(--line);background:#fff}
+.list{flex:1;overflow-y:auto;background:#fff}
+.row{display:flex;align-items:center;gap:14px;padding:10px 16px 10px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+.row:active{background:#f5f6f6}
+.av{width:49px;height:49px;border-radius:50%;background:#aebac1;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:18px;color:#fff;font-weight:500}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.big{width:64px;height:64px;font-size:24px}
+.mid{flex:1;min-width:0}
+.nm{display:flex;align-items:center;gap:4px;font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:14px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.tm{font-size:12px;color:var(--gray);align-self:flex-start;margin-top:2px;flex:none}
+.empty{padding:24px;color:var(--gray);text-align:center}
+.prof{display:flex;align-items:center;gap:16px;padding:20px 16px;border-bottom:8px solid #f0f2f5}
+#msgs{flex:1;overflow-y:auto;padding:12px 6%;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.bub{max-width:80%;align-self:flex-start;background:#fff;padding:6px 9px;border-radius:8px;border-top-left-radius:0;box-shadow:0 1px .5px rgba(11,20,26,.13);word-wrap:break-word;white-space:pre-wrap;line-height:1.35}
+.bub.me{align-self:flex-end;background:var(--out);border-radius:8px;border-top-right-radius:0}
+.bub.q{opacity:.6}
+.bub small{float:right;margin:6px 0 -3px 10px;font-size:11px;color:var(--gray)}
+.bub audio{width:230px;max-width:100%;display:block}
+.comp{display:flex;align-items:center;gap:8px;padding:8px;background:var(--bg)}
+.pill{flex:1;display:flex;align-items:center;background:#fff;border-radius:24px;padding:0 6px 0 14px;min-height:44px}
+.pill input{flex:1;border:0;outline:0;background:none;padding:10px 0;font-size:15px;min-width:0}
+.pm{background:none;border:0;color:var(--gray);display:flex;padding:8px;cursor:pointer}
+.send{width:46px;height:46px;border-radius:50%;background:var(--green);border:0;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.rec{color:var(--red)!important;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.badge-off{position:fixed;top:0;left:0;right:0;background:#ffd279;text-align:center;padding:4px;font-size:13px;display:none;z-index:9;color:#111b21}
+.badge-off.on{display:block}
+#call{position:fixed;inset:0;background:#111b21;display:none;flex-direction:column;z-index:20}
+#call.on{display:flex}
+#call video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#lv{inset:auto!important;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:110px!important;height:150px!important;border-radius:10px;z-index:2}
+#call .st{position:absolute;left:0;right:0;top:calc(24px + env(safe-area-inset-top,0px));text-align:center;color:#fff;z-index:3}
+#call .bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:24px;justify-content:center;padding:20px 16px calc(24px + env(safe-area-inset-bottom,0px));z-index:3}
+#call .ib{color:#fff;background:rgba(255,255,255,.15);width:56px;height:56px}
+#btnHangup{background:var(--red)!important}
 .menu{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;z-index:15}
 .menu.on{display:flex}
-.menu .sheet{width:100%;background:var(--w);border-top:4px solid var(--k);padding:16px;display:flex;flex-direction:column;gap:10px}
-.danger{background:var(--p)}
-.err{color:#c00;font-size:13px;margin:0 12px}
+.menu .sheet{width:100%;background:#fff;border-radius:16px 16px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.err{color:var(--red);font-size:13px;min-height:18px;margin-top:4px;text-align:center}
 </style>
 </head>
 <body>
-<div id="offbar" class="badge-off">Offline — pesan disimpan dan dikirim saat online</div>
+<div id="offbar" class="badge-off">Offline. Pesan dikirim saat online.</div>
 
 <!-- LOGIN -->
 <section id="sLogin" class="screen on">
-  <header><h1>CHAT OFFLINE</h1></header>
-  <div class="card" style="margin-top:20px">
-    <h2 id="authTitle" style="margin-bottom:12px">LOGIN NOMOR</h2>
-    <div id="regBox" class="hide"><input id="inName" placeholder="Nama"></div>
-    <input id="inPhone" placeholder="Nomor (contoh 62812xxxx)" inputmode="tel">
-    <input id="inPass" type="password" placeholder="Password (min 6 karakter)">
-    <button class="btn p" style="width:100%" id="btnAuth">MASUK</button>
+  <header class="hdr"><h1>Chat</h1></header>
+  <div class="auth">
+    <div id="stepPhone">
+      <p class="hint">Masukkan nomor HP kamu</p>
+      <div class="phrow">
+        <select id="inCountry"></select>
+        <input class="field" id="inPhone" placeholder="Nomor HP" inputmode="tel">
+      </div>
+      <button class="btn" id="btnSendOtp">Lanjut</button>
+    </div>
+    <div id="stepName" class="hide">
+      <p class="hint">Nama kamu</p>
+      <input class="field" id="inName" placeholder="Nama">
+      <button class="btn" id="btnSaveProfile">Simpan</button>
+    </div>
     <p class="err" id="authErr"></p>
-    <p style="margin-top:14px;text-align:center"><a href="#" id="toggleReg" style="color:#000">Belum punya akun? Daftar</a></p>
   </div>
 </section>
 
 <!-- LIST CHAT -->
 <section id="sList" class="screen">
-  <header>
-    <h1>CHAT</h1>
-    <button class="btn icbtn g" id="btnNewChat" title="Chat baru">+</button>
-    <button class="btn icbtn" id="btnOpenSet" title="Pengaturan">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
-    </button>
+  <header class="hdr">
+    <h1>Chat</h1>
+    <button class="ib" id="btnNewChat" title="Chat baru"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ib" id="btnOpenSet" title="Profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
   </header>
-  <div class="list" id="chatList"></div>
-  <div id="newBox" class="card hide">
-    <input id="inTarget" placeholder="Nomor lawan chat" inputmode="tel">
-    <button class="btn c" style="width:100%" id="btnStartChat">MULAI CHAT</button>
+  <div id="newBox" class="newbox hide">
+    <div class="phrow">
+      <select id="inTargetCc"></select>
+      <input class="field" id="inTarget" placeholder="Nomor lawan chat" inputmode="tel">
+    </div>
+    <button class="btn" id="btnStartChat">Mulai chat</button>
   </div>
+  <div class="list" id="chatList"></div>
 </section>
 
 <!-- CHAT -->
 <section id="sChat" class="screen">
-  <header>
-    <button class="btn icbtn" id="btnBack">←</button>
+  <header class="hdr">
+    <button class="ib" id="btnBack" title="Kembali"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 id="chatTitle">Chat</h1>
-    <button class="btn icbtn c" id="btnVoiceCall" title="Telpon">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
-    </button>
-    <button class="btn icbtn p" id="btnVideoCall" title="Video call">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5"><rect x="2" y="6" width="14" height="12"/><path d="M16 10l6-3v10l-6-3z"/></svg>
-    </button>
-    <button class="btn icbtn" id="btnChatMenu" title="Menu">⋮</button>
+    <button class="ib" id="btnVoiceCall" title="Telpon"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></button>
+    <button class="ib" id="btnVideoCall" title="Video call"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></button>
+    <button class="ib" id="btnChatMenu" title="Menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg></button>
   </header>
   <div id="msgs"></div>
   <div class="comp">
-    <button class="btn icbtn" id="btnMic" title="Voice note">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
-    </button>
-    <input id="inMsg" placeholder="Tulis pesan...">
-    <button class="btn icbtn g" id="btnSend" title="Kirim">➤</button>
+    <div class="pill">
+      <input id="inMsg" placeholder="Ketik pesan" autocomplete="off">
+      <button class="pm" id="btnMic" title="Voice note"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
+    </div>
+    <button class="send" id="btnSend" title="Kirim"><svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
   </div>
 </section>
 
-<!-- PENGATURAN -->
+<!-- PROFIL -->
 <section id="sSet" class="screen">
-  <header>
-    <button class="btn icbtn" id="btnSetBack">←</button>
-    <h1>PENGATURAN</h1>
-  </header>
-  <div class="card">
-    <div class="row" style="cursor:default;box-shadow:none;border-width:0;padding:0;margin:0 0 12px">
-      <div class="av" id="setAv">?</div>
-      <div><div class="nm" id="setName">-</div><div class="sub" id="setPhone">-</div></div>
-    </div>
-    <label class="btn c" style="width:100%;margin-bottom:12px">Ubah foto profil
+  <header class="hdr"><button class="ib" id="btnSetBack" title="Kembali"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Profil</h1></header>
+  <div class="prof">
+    <div class="av big" id="setAv">?</div>
+    <div class="mid"><div class="nm" id="setName">-</div><div class="sub" id="setPhone">-</div></div>
+  </div>
+  <div class="sec">
+    <label class="btn ghost">Ganti foto
       <input type="file" id="inAvatar" accept="image/*" class="hide"></label>
-    <input id="inNewName" placeholder="Nama baru">
-    <button class="btn g" style="width:100%;margin-bottom:12px" id="btnSaveName">SIMPAN NAMA</button>
-    <button class="btn p" style="width:100%" id="btnLogout">KELUAR</button>
+    <input class="field" id="inNewName" placeholder="Nama">
+    <button class="btn" id="btnSaveName">Simpan nama</button>
+    <button class="btn danger" id="btnLogout">Keluar</button>
     <p class="err" id="setErr"></p>
   </div>
 </section>
@@ -138,8 +155,8 @@ input:focus{background:#fffbe0}
 <!-- MENU CHAT -->
 <div class="menu" id="chatMenu">
   <div class="sheet">
-    <button class="btn danger" id="btnDelChat">HAPUS CHAT</button>
-    <button class="btn" id="btnCloseMenu">Tutup</button>
+    <button class="btn danger" id="btnDelChat">Hapus chat</button>
+    <button class="btn ghost" id="btnCloseMenu">Tutup</button>
   </div>
 </div>
 
@@ -149,12 +166,8 @@ input:focus{background:#fffbe0}
   <video id="lv" class="hide" autoplay playsinline muted></video>
   <div class="st" id="callSt">Memanggil...</div>
   <div class="bar">
-    <button class="btn icbtn" id="btnMute" title="Mute">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
-    </button>
-    <button class="btn icbtn p" id="btnHangup" title="Tutup panggilan">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" transform="rotate(135 12 12)"/></svg>
-    </button>
+    <button class="ib" id="btnMute" title="Mute"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
+    <button class="ib" id="btnHangup" title="Tutup panggilan"><svg viewBox="0 0 24 24" style="transform:rotate(135deg)"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></button>
   </div>
 </div>
 
