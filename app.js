@@ -1,0 +1,369 @@
+const SB_URL = 'https://GANTI-PROJECT.supabase.co';
+const SB_KEY = 'GANTI-ANON-KEY';
+const ADMIN_PHONE = '62882006038555';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BADGE = '<svg class="verify" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1D9BF0" stroke="#000" stroke-width="2"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const normPhone = p => String(p).replace(/\D/g, '');
+const emailOf = p => p + '@mail.chat';
+const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const jset = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const cacheKey = id => 'c_' + id;
+const getCache = id => jget(cacheKey(id), []);
+const go = id => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+const avHtml = p => p && p.avatar_url ? `<img src="${esc(p.avatar_url)}">` : esc(((p && p.name) || '?')[0].toUpperCase());
+
+let me = null, peer = null, peers = {}, rtc = null, pc = null, localStream = null;
+let callPeer = null, pendingIce = [], reg = false, recorder = null, chunks = [], flushing = false;
+
+// ---------- LOGIN ----------
+$('toggleReg').onclick = e => {
+  e.preventDefault(); reg = !reg;
+  $('regBox').classList.toggle('hide', !reg);
+  $('authTitle').textContent = reg ? 'DAFTAR' : 'LOGIN NOMOR';
+  $('btnAuth').textContent = reg ? 'DAFTAR' : 'MASUK';
+  $('toggleReg').textContent = reg ? 'Sudah punya akun? Login' : 'Belum punya akun? Daftar';
+};
+
+$('btnAuth').onclick = async () => {
+  const phone = normPhone($('inPhone').value), pass = $('inPass').value, name = $('inName').value.trim();
+  $('authErr').textContent = '';
+  if (phone.length < 8 || pass.length < 6 || (reg && !name)) {
+    $('authErr').textContent = 'Lengkapi nama, nomor, dan password (min 6).'; return;
+  }
+  let res;
+  if (reg) {
+    res = await sb.auth.signUp({ email: emailOf(phone), password: pass });
+    if (res.error) { $('authErr').textContent = res.error.message; return; }
+    if (res.data.session) {
+      const ins = await sb.from('profiles').insert({ id: res.data.user.id, phone, name });
+      if (ins.error) { $('authErr').textContent = 'Nomor sudah terdaftar.'; return; }
+    }
+  } else {
+    res = await sb.auth.signInWithPassword({ email: emailOf(phone), password: pass });
+  }
+  if (res.error) { $('authErr').textContent = res.error.message; return; }
+  if (!res.data.session) { $('authErr').textContent = 'Matikan "Confirm email" di Supabase lalu coba lagi.'; return; }
+  start();
+};
+
+// ---------- START ----------
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return go('sLogin');
+  const cached = jget('me', null);
+  const { data: prof, error } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+  me = (!error && prof) ? prof : (cached || { id: session.user.id, phone: session.user.email.split('@')[0], name: 'User', verified: false });
+  jset('me', me);
+  peers = jget('profiles', {});
+
+  rtc = sb.channel('rtc-global', { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'sig' }, ({ payload }) => handleSig(payload)).subscribe();
+  sb.channel('msg-live')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: r }) => onIncoming(r))
+    .subscribe();
+
+  renderList(); go('sList');
+  flush(); syncList();
+}
+
+// ---------- CHAT LIST ----------
+async function syncList() {
+  let byPeer = {};
+  const { data, error } = await sb.from('messages').select('*')
+    .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`).order('created_at').limit(2000);
+  if (!error && data) {
+    data.forEach(m => { const pid = m.sender_id === me.id ? m.receiver_id : m.sender_id; (byPeer[pid] ??= []).push(m); });
+    Object.entries(byPeer).forEach(([pid, arr]) => {
+      const tmps = getCache(pid).filter(x => String(x.id).startsWith('tmp'));
+      jset(cacheKey(pid), arr.concat(tmps).slice(-500));
+    });
+  }
+  const ids = [...new Set([...jget('peerIds', []), ...Object.keys(byPeer)])];
+  jset('peerIds', ids);
+  if (ids.length) {
+    const { data: ps } = await sb.from('profiles').select('id,phone,name,avatar_url,verified').in('id', ids);
+    (ps || []).forEach(p => peers[p.id] = p);
+    jset('profiles', peers);
+  }
+  renderList();
+}
+
+function renderList() {
+  const ids = jget('peerIds', []);
+  $('chatList').innerHTML = ids.map(id => {
+    const p = peers[id] || { name: '...' };
+    const arr = getCache(id), last = arr[arr.length - 1];
+    const prev = last ? (last.kind === 'voice' ? 'Voice note' : last.content) : 'Belum ada pesan';
+    return `<div class="row" data-id="${id}"><div class="av">${avHtml(p)}</div>
+      <div style="min-width:0;flex:1"><div class="nm">${esc(p.name)} ${p.verified ? BADGE : ''}</div>
+      <div class="sub">${esc(prev)}</div></div></div>`;
+  }).join('') || '<p style="padding:12px">Belum ada chat. Tekan + untuk mulai.</p>';
+  document.querySelectorAll('#chatList .row').forEach(r => r.onclick = () => openChat(r.dataset.id));
+}
+
+$('btnNewChat').onclick = () => $('newBox').classList.toggle('hide');
+$('btnStartChat').onclick = async () => {
+  const phone = normPhone($('inTarget').value);
+  const { data, error } = await sb.from('profiles').select('id,phone,name,avatar_url,verified').eq('phone', phone).maybeSingle();
+  if (error || !data) return alert('Nomor tidak terdaftar.');
+  peers[data.id] = data; jset('profiles', peers); addPeer(data.id);
+  $('newBox').classList.add('hide'); $('inTarget').value = '';
+  openChat(data.id);
+};
+function addPeer(id) {
+  const ids = jget('peerIds', []);
+  if (!ids.includes(id)) { ids.push(id); jset('peerIds', ids); }
+}
+
+// ---------- MESSAGES ----------
+function putMsg(pid, m) {
+  const arr = getCache(pid);
+  if (arr.some(x => x.id === m.id)) return;
+  arr.push(m);
+  arr.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  jset(cacheKey(pid), arr.slice(-500));
+}
+
+function renderMsgs() {
+  if (!peer) return;
+  $('msgs').innerHTML = getCache(peer.id).map(m => {
+    const mine = m.sender_id === me.id;
+    const body = m.kind === 'voice' ? `<audio controls src="${esc(m.media_url)}"></audio>` : esc(m.content);
+    const t = new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    return `<div class="bub ${mine ? 'me' : ''} ${String(m.id).startsWith('tmp') ? 'q' : ''}">${body}<small>${t}</small></div>`;
+  }).join('');
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+}
+
+async function openChat(id) {
+  peer = peers[id] || { id, name: 'User' };
+  $('chatTitle').innerHTML = `${esc(peer.name)} ${peer.verified ? BADGE : ''}`;
+  go('sChat'); renderMsgs();
+  const { data, error } = await sb.from('messages').select('*')
+    .or(`and(sender_id.eq.${me.id},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${me.id})`)
+    .order('created_at').limit(500);
+  if (!error && data) {
+    const tmps = getCache(id).filter(x => String(x.id).startsWith('tmp'));
+    jset(cacheKey(id), data.concat(tmps)); renderMsgs();
+  }
+}
+
+function onIncoming(r) {
+  if (!me || (r.sender_id !== me.id && r.receiver_id !== me.id)) return;
+  const pid = r.sender_id === me.id ? r.receiver_id : r.sender_id;
+  if (r.sender_id === me.id) {
+    const arr = getCache(pid);
+    const i = arr.findIndex(x => String(x.id).startsWith('tmp') && x.content === r.content);
+    if (i >= 0) { arr.splice(i, 1); jset(cacheKey(pid), arr); }
+  }
+  addPeer(pid); putMsg(pid, r);
+  if (peer && peer.id === pid) renderMsgs();
+  renderList();
+}
+
+async function sendText() {
+  const text = $('inMsg').value.trim();
+  if (!text || !peer) return;
+  $('inMsg').value = '';
+  const tmp = { id: 'tmp' + Date.now(), sender_id: me.id, receiver_id: peer.id, kind: 'text', content: text, created_at: new Date().toISOString() };
+  addPeer(peer.id); putMsg(peer.id, tmp); renderMsgs(); renderList();
+  const ob = jget('outbox', []);
+  ob.push({ tmp: tmp.id, pid: peer.id, row: { sender_id: me.id, receiver_id: peer.id, kind: 'text', content: text } });
+  jset('outbox', ob);
+  flush();
+}
+$('btnSend').onclick = sendText;
+$('inMsg').addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
+
+// Offline outbox: pesan disimpan lokal, dikirim otomatis saat online
+async function flush() {
+  if (flushing || !navigator.onLine || !me) return;
+  flushing = true;
+  try {
+    let ob = jget('outbox', []);
+    while (ob.length) {
+      const it = ob[0];
+      const { data, error } = await sb.from('messages').insert(it.row).select().single();
+      if (error) break;
+      jset(cacheKey(it.pid), getCache(it.pid).filter(x => x.id !== it.tmp));
+      putMsg(it.pid, data);
+      ob.shift(); jset('outbox', ob);
+      renderMsgs(); renderList();
+    }
+  } finally { flushing = false; }
+}
+window.addEventListener('online', () => { $('offbar').classList.remove('on'); flush(); syncList(); });
+window.addEventListener('offline', () => $('offbar').classList.add('on'));
+if (!navigator.onLine) $('offbar').classList.add('on');
+setInterval(() => { if (me) flush(); }, 15000);
+
+$('btnBack').onclick = () => { peer = null; renderList(); go('sList'); };
+
+// ---------- VOICE NOTE (tekan untuk rekam, tekan lagi untuk kirim) ----------
+$('btnMic').onclick = async () => {
+  if (recorder) { recorder.stop(); return; }
+  if (!peer) return;
+  if (!navigator.onLine) return alert('Voice note butuh internet.');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    const rec = new MediaRecorder(stream);
+    recorder = rec;
+    rec.ondataavailable = e => chunks.push(e.data);
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+      recorder = null; $('btnMic').classList.remove('rec');
+      const path = `voice/${me.id}/${Date.now()}.webm`;
+      const up = await sb.storage.from('media').upload(path, blob, { contentType: blob.type });
+      if (up.error) return alert(up.error.message);
+      const url = sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+      const { data, error } = await sb.from('messages').insert({ sender_id: me.id, receiver_id: peer.id, kind: 'voice', media_url: url }).select().single();
+      if (error) return alert(error.message);
+      addPeer(peer.id); putMsg(peer.id, data); renderMsgs(); renderList();
+    };
+    rec.start(); $('btnMic').classList.add('rec');
+  } catch (e) { alert('Mic ditolak: ' + e.message); }
+};
+
+// ---------- MENU HAPUS CHAT ----------
+$('btnChatMenu').onclick = () => $('chatMenu').classList.add('on');
+$('btnCloseMenu').onclick = () => $('chatMenu').classList.remove('on');
+$('btnDelChat').onclick = async () => {
+  if (!peer || !confirm('Hapus semua pesan dengan ' + peer.name + '? Akan hilang juga di HP lawan chat.')) return;
+  if (!navigator.onLine) return alert('Hapus chat butuh internet.');
+  const { error } = await sb.from('messages').delete()
+    .or(`and(sender_id.eq.${me.id},receiver_id.eq.${peer.id}),and(sender_id.eq.${peer.id},receiver_id.eq.${me.id})`);
+  if (error) return alert(error.message);
+  jset(cacheKey(peer.id), []);
+  jset('outbox', jget('outbox', []).filter(o => o.pid !== peer.id));
+  jset('peerIds', jget('peerIds', []).filter(id => id !== peer.id));
+  $('chatMenu').classList.remove('on');
+  peer = null; renderList(); go('sList');
+};
+
+// ---------- PANGGILAN SUARA / VIDEO (WebRTC, sinyal via Supabase Realtime) ----------
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+const sig = (type, extra = {}) => rtc && rtc.send({ type: 'broadcast', event: 'sig', payload: { type, from: me.id, to: callPeer, ...extra } });
+
+function newPc() {
+  pc = new RTCPeerConnection(ICE);
+  pc.onicecandidate = e => { if (e.candidate) sig('ice', { cand: e.candidate }); };
+  pc.ontrack = e => { $('rv').classList.remove('hide'); $('rv').srcObject = e.streams[0]; $('callSt').textContent = 'Tersambung'; };
+  pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) endCall(false); };
+}
+
+async function getMedia(video) {
+  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+  $('lv').srcObject = localStream;
+  $('lv').classList.toggle('hide', !video);
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+}
+
+function openCall(label) { $('call').classList.add('on'); $('callSt').textContent = label; }
+
+async function callStart(video) {
+  if (!peer || pc) return;
+  callPeer = peer.id; openCall('Memanggil...');
+  try {
+    newPc(); await getMedia(video);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    sig('offer', { sdp: offer, video });
+  } catch (e) { alert('Gagal memulai panggilan: ' + e.message); endCall(false); }
+}
+
+async function handleSig(p) {
+  if (!me || p.to !== me.id) return;
+  if (p.type === 'offer') {
+    if (pc) return;
+    callPeer = p.from;
+    const who = (peers[p.from] && peers[p.from].name) || 'Seseorang';
+    if (!confirm(`Panggilan ${p.video ? 'video' : 'suara'} dari ${who}. Terima?`)) { sig('bye'); callPeer = null; return; }
+    openCall('Menyambung...');
+    try {
+      newPc(); await getMedia(p.video);
+      await pc.setRemoteDescription(p.sdp);
+      for (const c of pendingIce) await pc.addIceCandidate(c);
+      pendingIce = [];
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      sig('answer', { sdp: ans });
+    } catch (e) { alert('Gagal menerima panggilan: ' + e.message); endCall(true); }
+  } else if (p.type === 'answer' && pc) {
+    await pc.setRemoteDescription(p.sdp);
+    for (const c of pendingIce) await pc.addIceCandidate(c);
+    pendingIce = [];
+  } else if (p.type === 'ice' && p.cand) {
+    if (pc && pc.remoteDescription) { try { await pc.addIceCandidate(p.cand); } catch {} }
+    else pendingIce.push(p.cand);
+  } else if (p.type === 'bye') {
+    endCall(false);
+  }
+}
+
+function endCall(notify) {
+  if (notify && callPeer) sig('bye');
+  if (pc) pc.close();
+  pc = null;
+  if (localStream) localStream.getTracks().forEach(t => t.stop());
+  localStream = null;
+  $('lv').srcObject = null; $('rv').srcObject = null; $('rv').classList.add('hide');
+  $('btnMute').style.background = '';
+  $('call').classList.remove('on');
+  pendingIce = []; callPeer = null;
+}
+
+$('btnVoiceCall').onclick = () => callStart(false);
+$('btnVideoCall').onclick = () => callStart(true);
+$('btnHangup').onclick = () => endCall(true);
+$('btnMute').onclick = () => {
+  if (!localStream) return;
+  const t = localStream.getAudioTracks()[0];
+  if (t) { t.enabled = !t.enabled; $('btnMute').style.background = t.enabled ? '' : '#FF6B9D'; }
+};
+
+// ---------- PENGATURAN PROFIL ----------
+function saveMe() { jset('me', me); }
+function renderSet() {
+  $('setAv').innerHTML = avHtml(me);
+  $('setName').innerHTML = `${esc(me.name)} ${me.verified ? BADGE : ''}`;
+  $('setPhone').textContent = me.phone;
+  $('inNewName').value = me.name;
+}
+$('btnOpenSet').onclick = () => { renderSet(); go('sSet'); };
+$('btnSetBack').onclick = () => go('sList');
+
+$('btnSaveName').onclick = async () => {
+  const n = $('inNewName').value.trim();
+  if (!n) return;
+  const { error } = await sb.from('profiles').update({ name: n }).eq('id', me.id);
+  if (error) return $('setErr').textContent = error.message;
+  me.name = n; saveMe(); renderSet(); $('setErr').textContent = '';
+};
+
+$('inAvatar').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const path = `avatar/${me.id}.jpg`;
+  const up = await sb.storage.from('media').upload(path, f, { upsert: true, contentType: f.type });
+  if (up.error) return $('setErr').textContent = up.error.message;
+  const url = sb.storage.from('media').getPublicUrl(path).data.publicUrl + '?t=' + Date.now();
+  const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', me.id);
+  if (error) return $('setErr').textContent = error.message;
+  me.avatar_url = url; saveMe(); renderSet();
+};
+
+$('btnLogout').onclick = async () => {
+  await sb.auth.signOut();
+  Object.keys(localStorage).filter(k => k.startsWith('c_') || k === 'peerIds' || k === 'profiles' || k === 'me')
+    .forEach(k => localStorage.removeItem(k));
+  location.reload();
+};
+
+// ---------- INIT ----------
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+start();
