@@ -1,5 +1,5 @@
-const SB_URL = 'https://mccctqiokfdsfbelxcxt.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jY2N0cWlva2Zkc2ZiZWx4Y3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjIwMTAsImV4cCI6MjExMjAzODAxMH0.bVp4dzj6Fwb8nUIP3Dok4KpnfyPpyivmP2tKGATyWrI';
+const SB_URL = 'https://GANTI-PROJECT.supabase.co';
+const SB_KEY = 'GANTI-ANON-KEY';
 const ADMIN_PHONE = '62882006038555';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
@@ -501,6 +501,17 @@ document.querySelectorAll('.tg[data-key]').forEach(t => {
   };
 });
 $('inMsg').addEventListener('keydown', e => { if (e.key === 'Enter' && tgGet('enter', false)) { e.preventDefault(); sendText(); } });
+
+// ---------- TOMBOL BACK ANDROID ----------
+const BACK_BTN = { sSettings: 'btnSettingsBack', sAkun: 'btnAkunBack', sPrivasi: 'btnPrivasiBack', sChatSet: 'btnChatSetBack', sNotif: 'btnNotifBack', sStorage: 'btnStorageBack', sSet: 'btnSetBack', sPeer: 'btnPeerBack', sChat: 'btnBack' };
+window.handleBack = () => {
+  const modal = document.querySelector('.modal.on');
+  if (modal) { modal.classList.remove('on'); return 'handled'; }
+  if ($('call').classList.contains('on')) { $('btnHangup').click(); return 'handled'; }
+  const cur = document.querySelector('.screen.on');
+  if (cur && BACK_BTN[cur.id]) { $(BACK_BTN[cur.id]).click(); return 'handled'; }
+  return 'exit';
+};
 
 // ---------- INIT ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
