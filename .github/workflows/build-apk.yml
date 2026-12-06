@@ -245,6 +245,12 @@ jobs:
                   requestPermissions(p.toArray(new String[0]), 1);
               }
 
+              @Override public void onBackPressed() {
+                  runOnUiThread(() -> web.evaluateJavascript("window.handleBack ? window.handleBack() : 'exit'", v -> {
+                      if (v != null && v.contains("exit")) finish();
+                  }));
+              }
+
               @Override protected void onActivityResult(int req, int res, Intent data) {
                   super.onActivityResult(req, res, data);
                   if (req == 42 && fileCb != null) {
