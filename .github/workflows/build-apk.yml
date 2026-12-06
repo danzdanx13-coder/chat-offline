@@ -107,6 +107,9 @@ jobs:
           import android.Manifest;
           import android.annotation.SuppressLint;
           import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.webkit.ValueCallback;
           import android.os.Build;
           import android.os.Bundle;
           import android.webkit.JavascriptInterface;
@@ -133,6 +136,7 @@ jobs:
               WebView web;
               ConnectionsClient cc;
               boolean started = false;
+              ValueCallback<Uri[]> fileCb;
 
               final ConnectionLifecycleCallback lifecycle = new ConnectionLifecycleCallback() {
                   @Override public void onConnectionInitiated(String id, ConnectionInfo info) {
@@ -160,9 +164,10 @@ jobs:
 
               class Bridge {
                   @JavascriptInterface
-                  public void broadcast(String json) {
-                      if (cc == null || endpoints.isEmpty()) return;
+                  public int broadcast(String json) {
+                      if (cc == null || endpoints.isEmpty()) return 0;
                       cc.sendPayload(new ArrayList<>(endpoints), Payload.fromBytes(json.getBytes(StandardCharsets.UTF_8)));
+                      return endpoints.size();
                   }
               }
 
@@ -189,6 +194,13 @@ jobs:
                   });
                   web.setWebChromeClient(new WebChromeClient() {
                       @Override public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
+                      @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, WebChromeClient.FileChooserParams p) {
+                          if (fileCb != null) fileCb.onReceiveValue(null);
+                          fileCb = cb;
+                          try { startActivityForResult(p.createIntent(), 42); }
+                          catch (Exception e) { fileCb = null; return false; }
+                          return true;
+                      }
                   });
                   setContentView(web);
                   web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
@@ -202,6 +214,14 @@ jobs:
                   if (Build.VERSION.SDK_INT >= 33) p.add("android.permission.NEARBY_WIFI_DEVICES");
                   else p.add(Manifest.permission.ACCESS_FINE_LOCATION);
                   requestPermissions(p.toArray(new String[0]), 1);
+              }
+
+              @Override protected void onActivityResult(int req, int res, Intent data) {
+                  super.onActivityResult(req, res, data);
+                  if (req == 42 && fileCb != null) {
+                      fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+                      fileCb = null;
+                  }
               }
 
               @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
