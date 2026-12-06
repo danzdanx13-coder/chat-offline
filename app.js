@@ -1,5 +1,5 @@
-const SB_URL = 'https://mccctqiokfdsfbelxcxt.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jY2N0cWlva2Zkc2ZiZWx4Y3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjIwMTAsImV4cCI6MjExMjAzODAxMH0.bVp4dzj6Fwb8nUIP3Dok4KpnfyPpyivmP2tKGATyWrI';
+const SB_URL = 'https://GANTI-PROJECT.supabase.co';
+const SB_KEY = 'GANTI-ANON-KEY';
 const ADMIN_PHONE = '62882006038555';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
@@ -99,7 +99,7 @@ async function syncList() {
   const ids = [...new Set([...jget('peerIds', []), ...Object.keys(byPeer)])];
   jset('peerIds', ids);
   if (ids.length) {
-    const { data: ps } = await sb.from('profiles').select('id,phone,name,avatar_url,verified').in('id', ids);
+    const { data: ps } = await sb.from('profiles').select('id,phone,name,avatar_url,verified,about').in('id', ids);
     (ps || []).forEach(p => peers[p.id] = p);
     jset('profiles', peers);
   }
@@ -130,7 +130,7 @@ $('btnNewChat').onclick = () => $('newSheet').classList.add('on');
 $('btnCloseNew').onclick = () => $('newSheet').classList.remove('on');
 $('btnStartChat').onclick = async () => {
   const phone = fullPhone($('inTargetCc').value, $('inTarget').value);
-  const { data, error } = await sb.from('profiles').select('id,phone,name,avatar_url,verified').eq('phone', phone).maybeSingle();
+  const { data, error } = await sb.from('profiles').select('id,phone,name,avatar_url,verified,about').eq('phone', phone).maybeSingle();
   if (error || !data) return alert('Nomor tidak terdaftar.');
   peers[data.id] = data; jset('profiles', peers); addPeer(data.id);
   $('newSheet').classList.remove('on'); $('inTarget').value = '';
@@ -184,6 +184,7 @@ function onIncoming(r) {
     if (i >= 0) { arr.splice(i, 1); jset(cacheKey(pid), arr); }
   }
   addPeer(pid); putMsg(pid, r);
+  if (r.sender_id !== me.id && !(peer && peer.id === pid && !document.hidden)) notifyUser('chat', (peers[pid] && peers[pid].name) || 'Pesan baru', r.kind === 'voice' ? 'Pesan suara' : r.content);
   if (peer && peer.id === pid) renderMsgs();
   renderList();
 }
@@ -312,6 +313,7 @@ async function handleSig(p) {
     if (pc) return;
     callPeer = p.from;
     const who = (peers[p.from] && peers[p.from].name) || 'Seseorang';
+    notifyUser('call', 'Panggilan masuk', 'Dari ' + who);
     if (!confirm(`Panggilan ${p.video ? 'video' : 'suara'} dari ${who}. Terima?`)) { sig('bye'); callPeer = null; return; }
     openCall('Menyambung...');
     try {
@@ -364,14 +366,19 @@ function renderSet() {
   $('setName').innerHTML = `${esc(me.name)} ${me.verified ? BADGE : ''}`;
   $('setPhone').textContent = me.phone;
   $('inNewName').value = me.name;
-  $('setAbout').textContent = localStorage.getItem('about') || 'Atur isi Tentang';
+  $('setAbout').textContent = me.about || 'Atur isi Tentang';
 }
 $('btnOpenSet').onclick = () => $('listMenu').classList.add('on');
 $('btnSetBack').onclick = () => go('sSettings');
 $('btnEditName').onclick = () => { renderSet(); $('nameSheet').classList.add('on'); };
 $('btnCloseName').onclick = () => $('nameSheet').classList.remove('on');
-$('btnEditAbout').onclick = () => { $('inAbout').value = localStorage.getItem('about') || ''; $('aboutSheet').classList.add('on'); };
-$('btnSaveAbout').onclick = () => { localStorage.setItem('about', $('inAbout').value.trim()); renderSet(); $('aboutSheet').classList.remove('on'); };
+$('btnEditAbout').onclick = () => { $('inAbout').value = me.about || ''; $('aboutSheet').classList.add('on'); };
+$('btnSaveAbout').onclick = async () => {
+  const about = $('inAbout').value.trim();
+  const { error } = await sb.from('profiles').update({ about }).eq('id', me.id);
+  if (error) return alert(error.message);
+  me.about = about; saveMe(); renderSet(); $('aboutSheet').classList.remove('on');
+};
 $('btnCloseAbout').onclick = () => $('aboutSheet').classList.remove('on');
 
 $('btnSaveName').onclick = async () => {
@@ -395,10 +402,12 @@ $('inAvatar').onchange = async e => {
 };
 
 $('btnLogout').onclick = async () => {
-  await sb.auth.signOut();
+  await Promise.race([sb.auth.signOut().catch(() => {}), new Promise(r => setTimeout(r, 3000))]);
   Object.keys(localStorage).filter(k => k.startsWith('c_') || k === 'peerIds' || k === 'profiles' || k === 'me' || k === 'about')
     .forEach(k => localStorage.removeItem(k));
-  location.reload();
+  me = null; peer = null; peers = {};
+  $('inPhone').value = ''; $('inName').value = ''; $('authErr').textContent = '';
+  start();
 };
 
 // ---------- MODE OFFLINE (APK Android, Nearby Connections) ----------
@@ -416,6 +425,7 @@ window.nearbyEvent = (type, data) => {
     addPeer(msg.m.sender_id);
     putMsg(msg.m.sender_id, { ...msg.m, id: 'rx' + msg.m.id });
     if (peer && peer.id === msg.m.sender_id) renderMsgs();
+    notifyUser('chat', (peers[msg.m.sender_id] && peers[msg.m.sender_id].name) || 'Pesan baru', msg.m.content);
     renderList();
   }
 };
@@ -425,7 +435,7 @@ function renderMini() {
   if (!me) return;
   $('setAvMini').innerHTML = avHtml(me);
   $('setNameMini').innerHTML = esc(me.name) + ' ' + (me.verified ? BADGE : '');
-  $('setAboutMini').textContent = localStorage.getItem('about') || 'Atur isi Tentang';
+  $('setAboutMini').textContent = me.about || 'Atur isi Tentang';
 }
 function renderAkun() {
   $('altPhoneTxt').textContent = me.alt_phone ? '+' + me.alt_phone : 'Belum ditambahkan';
@@ -458,6 +468,39 @@ $('btnSaveMail').onclick = async () => {
   if (error) return $('mailErr').textContent = error.message;
   me.email = mail; saveMe(); renderAkun(); $('mailSheet').classList.remove('on');
 };
+
+// ---------- NOTIFIKASI, INFO KONTAK, PENGATURAN ----------
+const tgGet = (k, def) => { const v = localStorage.getItem('tg_' + k); return v === null ? def : v === '1'; };
+function notifyUser(kind, title, body) {
+  if (!tgGet(kind === 'call' ? 'notifCall' : 'notifChat', true)) return;
+  if (NB) NB.showNotif(title, body);
+  else if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification(title, { body });
+}
+function openPeer(id) {
+  const p = peers[id] || {};
+  $('peerAv').innerHTML = avHtml(p);
+  $('peerName').innerHTML = esc(p.name || '-') + (p.verified ? ' ' + BADGE : '');
+  $('peerAbout').textContent = p.about || 'Belum ada';
+  $('peerPhone').textContent = p.phone ? '+' + p.phone : '-';
+  go('sPeer');
+}
+$('btnPeerProfile').onclick = () => { if (peer) openPeer(peer.id); };
+$('btnPeerBack').onclick = () => go('sChat');
+$('btnSetPrivasi').onclick = () => go('sPrivasi');
+$('btnSetChat').onclick = () => go('sChatSet');
+$('btnSetNotif').onclick = () => go('sNotif');
+$('btnSetStorage').onclick = () => go('sStorage');
+$('btnPrivasiBack').onclick = $('btnChatSetBack').onclick = $('btnNotifBack').onclick = $('btnStorageBack').onclick = () => go('sSettings');
+document.querySelectorAll('.tg[data-key]').forEach(t => {
+  t.classList.toggle('on', tgGet(t.dataset.key, t.dataset.def === '1'));
+  t.onclick = () => {
+    const on = !t.classList.contains('on');
+    t.classList.toggle('on', on);
+    localStorage.setItem('tg_' + t.dataset.key, on ? '1' : '0');
+    if (on && t.dataset.key.startsWith('notif') && !NB && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  };
+});
+$('inMsg').addEventListener('keydown', e => { if (e.key === 'Enter' && tgGet('enter', false)) { e.preventDefault(); sendText(); } });
 
 // ---------- INIT ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

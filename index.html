@@ -187,6 +187,11 @@ input,textarea,#ob input,.b{-webkit-user-select:text;user-select:text}
 .pprof .pmid{flex:1;min-width:0}
 .pprof .sub{color:var(--sub);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hint2{font-size:13px;color:var(--sub);margin-bottom:8px}
+.tg{width:48px;height:28px;border-radius:20px;background:#8696a0;position:relative;flex:none;cursor:pointer;margin-left:10px}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--green)}
+.tg.on::after{left:23px}
+.shdr{padding:18px 20px 8px;font-size:14px;font-weight:600;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -221,7 +226,7 @@ input,textarea,#ob input,.b{-webkit-user-select:text;user-select:text}
 <section id="sChat" class="screen">
   <div class="top">
     <button class="ico" id="btnBack" data-i="back" aria-label="Kembali"></button>
-    <div class="tt"><h1 id="chatTitle">Chat</h1></div>
+    <div class="tt" id="btnPeerProfile" style="cursor:pointer"><h1 id="chatTitle">Chat</h1></div>
     <button class="ico" id="btnVoiceCall" data-i="ph" aria-label="Telpon"></button>
     <button class="ico" id="btnVideoCall" data-i="vid" aria-label="Video call"></button>
     <button class="ico" id="btnChatMenu" data-i="dots" aria-label="Menu"></button>
@@ -240,15 +245,96 @@ input,textarea,#ob input,.b{-webkit-user-select:text;user-select:text}
     <button class="pprof" id="btnSetProfile"><div class="av" id="setAvMini">?</div><div class="pmid"><div class="nm" id="setNameMini">-</div><div class="sub" id="setAboutMini">-</div></div></button>
     <div class="grp">
       <button class="pr" id="btnSetAkun"><div class="pri" data-i="key"></div><div class="pm"><div class="pv2">Akun</div><small>Notifikasi keamanan, ganti nomor</small></div></button>
-      <button class="pr" data-soon><div class="pri" data-i="lock"></div><div class="pm"><div class="pv2">Privasi</div><small>Akun diblokir, pesan sementara</small></div></button>
+      <button class="pr" id="btnSetPrivasi"><div class="pri" data-i="lock"></div><div class="pm"><div class="pv2">Privasi</div><small>Akun diblokir, pesan sementara</small></div></button>
       <button class="pr" data-soon><div class="pri" data-i="con"></div><div class="pm"><div class="pv2">Daftar</div><small>Kelola orang dan grup</small></div></button>
-      <button class="pr" data-soon><div class="pri" data-i="pen"></div><div class="pm"><div class="pv2">Chat</div><small>Riwayat obrolan, cadangan</small></div></button>
+      <button class="pr" id="btnSetChat"><div class="pri" data-i="pen"></div><div class="pm"><div class="pv2">Chat</div><small>Riwayat obrolan, cadangan</small></div></button>
       <button class="pr" data-soon><div class="pri" data-i="sun"></div><div class="pm"><div class="pv2">Tampilan</div><small>Tema obrolan, tema aplikasi</small></div></button>
       <button class="pr" data-soon><div class="pri" data-i="grp"></div><div class="pm"><div class="pv2">Siaran</div><small>Kelola daftar dan kirim siaran</small></div></button>
       <button class="pr" data-soon><div class="pri" data-i="cfg"></div><div class="pm"><div class="pv2">Acara</div><small>Lihat dan kelola acara</small></div></button>
-      <button class="pr" data-soon><div class="pri" data-i="bell"></div><div class="pm"><div class="pv2">Notifikasi</div><small>Pesan, grup dan nada dering panggilan</small></div></button>
-      <button class="pr" data-soon><div class="pri" data-i="sto"></div><div class="pm"><div class="pv2">Penyimpanan dan data</div><small>Penggunaan jaringan, unduh otomatis</small></div></button>
+      <button class="pr" id="btnSetNotif"><div class="pri" data-i="bell"></div><div class="pm"><div class="pv2">Notifikasi</div><small>Pesan, grup dan nada dering panggilan</small></div></button>
+      <button class="pr" id="btnSetStorage"><div class="pri" data-i="sto"></div><div class="pm"><div class="pv2">Penyimpanan dan data</div><small>Penggunaan jaringan, unduh otomatis</small></div></button>
     </div>
+  </div>
+</section>
+
+<section id="sPrivasi" class="screen">
+  <div class="top"><button class="ico" id="btnPrivasiBack" data-i="back" aria-label="Kembali"></button><h1>Privasi</h1></div>
+  <div class="list">
+<div class="shdr">Siapa yang bisa melihat informasi pribadi saya</div>
+    <div class="grp">
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Terakhir dilihat dan online</div><small>Semua orang</small></div></button>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Foto profil</div><small>Semua orang</small></div></button>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Tentang</div><small>Semua orang</small></div></button>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Tautan</div><small>Kontak saya</small></div></button>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Status</div><small>Kontak saya</small></div></button>
+<div class="pr"><div class="pm"><div class="pv2">Laporan dibaca</div><small>Jika opsi ini dinonaktifkan, Anda tidak akan mengirim atau menerima Laporan dibaca. Laporan dibaca selalu dikirim untuk obrolan grup.</small></div><span class="tg" data-soon></span></div>
+    </div>
+<div class="shdr">Pesan sementara</div>
+    <div class="grp">
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Timer pesan default</div><small>Nonaktif</small></div></button>
+    </div>
+  </div>
+</section>
+
+<section id="sChatSet" class="screen">
+  <div class="top"><button class="ico" id="btnChatSetBack" data-i="back" aria-label="Kembali"></button><h1>Chat</h1></div>
+  <div class="list">
+<div class="shdr">Pengaturan obrolan</div>
+    <div class="grp">
+<div class="pr"><div class="pm"><div class="pv2">Enter untuk mengirim</div><small>Tombol Enter akan mengirim pesan Anda</small></div><span class="tg" data-key="enter" data-def="0"></span></div>
+<div class="pr"><div class="pm"><div class="pv2">Visibilitas media</div><small>Tampilkan media yang baru terunduh di galeri perangkat Anda.</small></div><span class="tg" data-soon></span></div>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Ukuran font</div><small>Sedang</small></div></button>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Reaksi default</div></div></button>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Transkrip pesan suara</div><small>Bacakan pesan suara baru</small></div></button>
+<div class="pr"><div class="pm"><div class="pv2">Saran stiker</div><small>Lihat stiker yang disarankan ketika mengetik pesan</small></div><span class="tg" data-soon></span></div>
+    </div>
+<div class="shdr">Arsip obrolan</div>
+    <div class="grp">
+<div class="pr"><div class="pm"><div class="pv2">Tetap arsipkan obrolan</div><small>Obrolan yang diarsipkan akan tetap berada di arsip ketika Anda menerima pesan baru</small></div><span class="tg" data-soon></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="sNotif" class="screen">
+  <div class="top"><button class="ico" id="btnNotifBack" data-i="back" aria-label="Kembali"></button><h1>Notifikasi</h1></div>
+  <div class="list">
+<div class="shdr">Pesan</div>
+    <div class="grp">
+<div class="pr"><div class="pm"><div class="pv2">Notifikasi chat</div><small>Tampilkan notifikasi saat ada pesan baru</small></div><span class="tg" data-key="notifChat" data-def="1"></span></div>
+    </div>
+<div class="shdr">Panggilan</div>
+    <div class="grp">
+<div class="pr"><div class="pm"><div class="pv2">Notifikasi panggilan</div><small>Tampilkan notifikasi saat ada panggilan masuk</small></div><span class="tg" data-key="notifCall" data-def="1"></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="sStorage" class="screen">
+  <div class="top"><button class="ico" id="btnStorageBack" data-i="back" aria-label="Kembali"></button><h1>Penyimpanan dan data</h1></div>
+  <div class="list">
+    <div class="grp">
+<button class="pr" data-soon><div class="pri" data-i="sto"></div><div class="pm"><div class="pv2">Kosongkan sebagian penyimpanan</div></div></button>
+<button class="pr" data-soon><div class="pri" data-i="cfg"></div><div class="pm"><div class="pv2">Penggunaan jaringan</div><small>Data yang dikirim dan diterima</small></div></button>
+<div class="pr"><div class="pm"><div class="pv2">Kurangi penggunaan data panggilan</div></div><span class="tg" data-soon></span></div>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Proxy</div><small>Mati</small></div></button>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Kualitas Media Unggahan</div><small>Kualitas standar</small></div></button>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Kualitas unduhan otomatis</div><small>Otomatis</small></div></button>
+    </div>
+    <div class="shdr">Unduh otomatis media<small style="display:block;font-weight:400">Pesan suara selalu diunduh secara otomatis</small></div>
+    <div class="grp">
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Saat memakai data seluler</div><small>Foto</small></div></button>
+<button class="pr" data-soon><div class="pri" style="width:24px"></div><div class="pm"><div class="pv2">Saat terhubung ke Wi-Fi</div><small>Semua media</small></div></button>
+    </div>
+  </div>
+</section>
+
+<section id="sPeer" class="screen">
+  <div class="top"><button class="ico" id="btnPeerBack" data-i="back" aria-label="Kembali"></button><h1>Info kontak</h1></div>
+  <div class="list">
+    <div class="pav" style="cursor:default"><div class="av" id="peerAv">?</div></div>
+    <div class="pr"><div class="pri" data-i="person"></div><div class="pm"><small>Nama</small><div class="pv2" id="peerName">-</div></div></div>
+    <div class="pr"><div class="pri" data-i="info"></div><div class="pm"><small>Tentang</small><div class="pv2" id="peerAbout">-</div></div></div>
+    <div class="pr"><div class="pri" data-i="ph"></div><div class="pm" style="border-bottom:0"><small>Telepon</small><div class="pv2" id="peerPhone">-</div></div></div>
   </div>
 </section>
 
