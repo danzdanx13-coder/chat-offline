@@ -1,5 +1,5 @@
-const SB_URL = 'https://mccctqiokfdsfbelxcxt.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jY2N0cWlva2Zkc2ZiZWx4Y3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjIwMTAsImV4cCI6MjExMjAzODAxMH0.bVp4dzj6Fwb8nUIP3Dok4KpnfyPpyivmP2tKGATyWrI';
+const SB_URL = 'https://GANTI-PROJECT.supabase.co';
+const SB_KEY = 'GANTI-ANON-KEY';
 const ADMIN_PHONE = '62882006038555';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
@@ -194,11 +194,10 @@ async function sendText() {
   $('inMsg').value = '';
   const tmp = { id: 'tmp' + Date.now(), sender_id: me.id, receiver_id: peer.id, kind: 'text', content: text, created_at: new Date().toISOString() };
   addPeer(peer.id); putMsg(peer.id, tmp); renderMsgs(); renderList();
-  if (!navigator.onLine && NB) { // offline: kirim lewat Nearby
+  if (NB && NB.broadcast(JSON.stringify({ t: 'msg', m: tmp })) > 0) { // ada HP terdekat terhubung: kirim lewat Bluetooth/Wi-Fi lokal
     const sent = { ...tmp, id: 'rx' + tmp.id };
     jset(cacheKey(peer.id), getCache(peer.id).map(x => (x.id === tmp.id ? sent : x)));
     renderMsgs();
-    NB.broadcast(JSON.stringify({ t: 'msg', m: tmp }));
     return;
   }
   const ob = jget('outbox', []);
@@ -360,14 +359,15 @@ $('btnMute').onclick = () => {
 // ---------- PENGATURAN PROFIL ----------
 function saveMe() { jset('me', me); }
 function renderSet() {
+  renderMini();
   $('setAv').innerHTML = avHtml(me);
   $('setName').innerHTML = `${esc(me.name)} ${me.verified ? BADGE : ''}`;
   $('setPhone').textContent = me.phone;
   $('inNewName').value = me.name;
   $('setAbout').textContent = localStorage.getItem('about') || 'Atur isi Tentang';
 }
-$('btnOpenSet').onclick = () => { renderSet(); go('sSet'); };
-$('btnSetBack').onclick = () => go('sList');
+$('btnOpenSet').onclick = () => $('listMenu').classList.add('on');
+$('btnSetBack').onclick = () => go('sSettings');
 $('btnEditName').onclick = () => { renderSet(); $('nameSheet').classList.add('on'); };
 $('btnCloseName').onclick = () => $('nameSheet').classList.remove('on');
 $('btnEditAbout').onclick = () => { $('inAbout').value = localStorage.getItem('about') || ''; $('aboutSheet').classList.add('on'); };
@@ -385,13 +385,13 @@ $('btnSaveName').onclick = async () => {
 $('inAvatar').onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
-  const path = `avatar/${me.id}.jpg`;
-  const up = await sb.storage.from('media').upload(path, f, { upsert: true, contentType: f.type });
+  const path = `avatar/${me.id}-${Date.now()}.jpg`;
+  const up = await sb.storage.from('media').upload(path, f, { contentType: f.type || 'image/jpeg' });
   if (up.error) return $('setErr').textContent = up.error.message;
   const url = sb.storage.from('media').getPublicUrl(path).data.publicUrl + '?t=' + Date.now();
   const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', me.id);
   if (error) return $('setErr').textContent = error.message;
-  me.avatar_url = url; saveMe(); renderSet();
+  me.avatar_url = url; saveMe(); renderSet(); e.target.value = '';
 };
 
 $('btnLogout').onclick = async () => {
@@ -418,6 +418,45 @@ window.nearbyEvent = (type, data) => {
     if (peer && peer.id === msg.m.sender_id) renderMsgs();
     renderList();
   }
+};
+
+// ---------- PENGATURAN & AKUN ----------
+function renderMini() {
+  if (!me) return;
+  $('setAvMini').innerHTML = avHtml(me);
+  $('setNameMini').innerHTML = esc(me.name) + ' ' + (me.verified ? BADGE : '');
+  $('setAboutMini').textContent = localStorage.getItem('about') || 'Atur isi Tentang';
+}
+function renderAkun() {
+  $('altPhoneTxt').textContent = me.alt_phone ? '+' + me.alt_phone : 'Belum ditambahkan';
+  $('mailTxt').textContent = me.email || 'Belum ditautkan';
+}
+$('inAltCc').innerHTML = $('inCountry').innerHTML;
+$('listMenu').onclick = e => { if (e.target.id === 'listMenu') $('listMenu').classList.remove('on'); };
+$('btnListSettings').onclick = () => { $('listMenu').classList.remove('on'); renderMini(); go('sSettings'); };
+$('btnSettingsBack').onclick = () => go('sList');
+$('btnSetProfile').onclick = () => { renderSet(); go('sSet'); };
+$('btnSetAkun').onclick = () => { renderAkun(); go('sAkun'); };
+$('btnAkunBack').onclick = () => go('sSettings');
+$('btnAddPhone').onclick = () => { $('inAlt').value = ''; $('altErr').textContent = ''; $('altSheet').classList.add('on'); };
+$('btnCloseAlt').onclick = () => $('altSheet').classList.remove('on');
+$('btnLinkMail').onclick = () => { $('inMail').value = me.email || ''; $('mailErr').textContent = ''; $('mailSheet').classList.add('on'); };
+$('btnCloseMail').onclick = () => $('mailSheet').classList.remove('on');
+document.querySelectorAll('[data-soon]').forEach(b => b.onclick = () => alert('Belum tersedia'));
+$('btnSaveAlt').onclick = async () => {
+  const alt = fullPhone($('inAltCc').value, $('inAlt').value);
+  if (alt.length < 8) return $('altErr').textContent = 'Nomor tidak valid.';
+  if (alt === me.phone) return $('altErr').textContent = 'Itu nomor utama kamu.';
+  const { error } = await sb.from('profiles').update({ alt_phone: alt }).eq('id', me.id);
+  if (error) return $('altErr').textContent = error.message;
+  me.alt_phone = alt; saveMe(); renderAkun(); $('altSheet').classList.remove('on');
+};
+$('btnSaveMail').onclick = async () => {
+  const mail = $('inMail').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return $('mailErr').textContent = 'Email tidak valid.';
+  const { error } = await sb.from('profiles').update({ email: mail }).eq('id', me.id);
+  if (error) return $('mailErr').textContent = error.message;
+  me.email = mail; saveMe(); renderAkun(); $('mailSheet').classList.remove('on');
 };
 
 // ---------- INIT ----------

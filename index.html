@@ -176,6 +176,17 @@ input,textarea,#ob input,.b{-webkit-user-select:text;user-select:text}
 #lv{position:absolute;right:14px;top:14px;width:96px;height:132px;object-fit:cover;border-radius:10px;background:#222;transform:scaleX(-1);z-index:2}
 #rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#222}
 #call .ci,#call .cb{position:relative;z-index:3}
+
+.av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.avin{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+#listMenu{align-items:flex-start;justify-content:flex-end;padding:56px 10px 0 0}
+#listMenu .card{width:210px;padding:6px 0}
+#listMenu .card button{display:block;width:100%;text-align:left;padding:14px 18px;font-size:16px;background:none;border:0;cursor:pointer}
+.pprof{display:flex;align-items:center;gap:14px;padding:14px 20px;width:100%;text-align:left;background:none;border:0;cursor:pointer}
+.pprof .av{width:60px;height:60px;font-size:24px;background:var(--sub);flex:none}
+.pprof .pmid{flex:1;min-width:0}
+.pprof .sub{color:var(--sub);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint2{font-size:13px;color:var(--sub);margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -223,10 +234,39 @@ input,textarea,#ob input,.b{-webkit-user-select:text;user-select:text}
   </div>
 </section>
 
+<section id="sSettings" class="screen">
+  <div class="top"><button class="ico" id="btnSettingsBack" data-i="back" aria-label="Kembali"></button><h1>Pengaturan</h1></div>
+  <div class="list">
+    <button class="pprof" id="btnSetProfile"><div class="av" id="setAvMini">?</div><div class="pmid"><div class="nm" id="setNameMini">-</div><div class="sub" id="setAboutMini">-</div></div></button>
+    <div class="grp">
+      <button class="pr" id="btnSetAkun"><div class="pri" data-i="key"></div><div class="pm"><div class="pv2">Akun</div><small>Notifikasi keamanan, ganti nomor</small></div></button>
+      <button class="pr" data-soon><div class="pri" data-i="lock"></div><div class="pm"><div class="pv2">Privasi</div><small>Akun diblokir, pesan sementara</small></div></button>
+      <button class="pr" data-soon><div class="pri" data-i="con"></div><div class="pm"><div class="pv2">Daftar</div><small>Kelola orang dan grup</small></div></button>
+      <button class="pr" data-soon><div class="pri" data-i="pen"></div><div class="pm"><div class="pv2">Chat</div><small>Riwayat obrolan, cadangan</small></div></button>
+      <button class="pr" data-soon><div class="pri" data-i="sun"></div><div class="pm"><div class="pv2">Tampilan</div><small>Tema obrolan, tema aplikasi</small></div></button>
+      <button class="pr" data-soon><div class="pri" data-i="grp"></div><div class="pm"><div class="pv2">Siaran</div><small>Kelola daftar dan kirim siaran</small></div></button>
+      <button class="pr" data-soon><div class="pri" data-i="cfg"></div><div class="pm"><div class="pv2">Acara</div><small>Lihat dan kelola acara</small></div></button>
+      <button class="pr" data-soon><div class="pri" data-i="bell"></div><div class="pm"><div class="pv2">Notifikasi</div><small>Pesan, grup dan nada dering panggilan</small></div></button>
+      <button class="pr" data-soon><div class="pri" data-i="sto"></div><div class="pm"><div class="pv2">Penyimpanan dan data</div><small>Penggunaan jaringan, unduh otomatis</small></div></button>
+    </div>
+  </div>
+</section>
+
+<section id="sAkun" class="screen">
+  <div class="top"><button class="ico" id="btnAkunBack" data-i="back" aria-label="Kembali"></button><h1>Akun</h1></div>
+  <div class="list">
+    <div class="grp">
+      <button class="pr" id="btnAddPhone"><div class="pri" data-i="ph"></div><div class="pm"><div class="pv2">Tambahkan nomor</div><small id="altPhoneTxt">Belum ditambahkan</small></div></button>
+      <button class="pr" id="btnLinkMail"><div class="pri" data-i="mail"></div><div class="pm" style="border-bottom:0"><div class="pv2">Tautkan email</div><small id="mailTxt">Belum ditautkan</small></div></button>
+    </div>
+    <p class="hint2" style="padding:14px 20px">Nomor cadangan dan email dipakai untuk memulihkan akun kalau nomor utama tidak bisa dipakai lagi.</p>
+  </div>
+</section>
+
 <section id="sSet" class="screen">
   <div class="top"><button class="ico" id="btnSetBack" data-i="back" aria-label="Kembali"></button><h1>Profil</h1></div>
   <div class="list">
-    <label class="pav" title="Ganti foto"><div class="av" id="setAv">?</div><span class="pcam" data-i="cam"></span><input type="file" id="inAvatar" accept="image/*" class="hide"></label>
+    <label class="pav" title="Ganti foto"><div class="av" id="setAv">?</div><span class="pcam" data-i="cam"></span><input type="file" id="inAvatar" accept="image/*" class="avin"></label>
     <button class="pr" id="btnEditName"><div class="pri" data-i="person"></div><div class="pm"><small>Nama</small><div class="pv2" id="setName">-</div></div></button>
     <button class="pr" id="btnEditAbout"><div class="pri" data-i="info"></div><div class="pm"><small>Tentang</small><div class="pv2" id="setAbout">-</div></div></button>
     <div class="pr"><div class="pri" data-i="ph"></div><div class="pm" style="border-bottom:0"><small>Telepon</small><div class="pv2" id="setPhone">-</div></div></div>
@@ -252,6 +292,24 @@ input,textarea,#ob input,.b{-webkit-user-select:text;user-select:text}
   <h2>Tentang</h2>
   <input id="inAbout" placeholder="Tulis sesuatu tentang kamu" maxlength="139">
   <div class="acts"><button id="btnCloseAbout" style="color:var(--sub)">Batal</button><button id="btnSaveAbout">Simpan</button></div>
+</div></div>
+
+<div class="modal" id="altSheet"><div class="card">
+  <h2>Tambahkan nomor</h2>
+  <div class="phrow"><select id="inAltCc"></select><input id="inAlt" type="tel" placeholder="Nomor cadangan" inputmode="tel"></div>
+  <p class="err" id="altErr"></p>
+  <div class="acts"><button id="btnCloseAlt" style="color:var(--sub)">Batal</button><button id="btnSaveAlt">Simpan</button></div>
+</div></div>
+
+<div class="modal" id="mailSheet"><div class="card">
+  <h2>Tautkan email</h2>
+  <input id="inMail" type="email" placeholder="nama@email.com" inputmode="email">
+  <p class="err" id="mailErr"></p>
+  <div class="acts"><button id="btnCloseMail" style="color:var(--sub)">Batal</button><button id="btnSaveMail">Simpan</button></div>
+</div></div>
+
+<div class="modal" id="listMenu"><div class="card">
+  <button id="btnListSettings">Pengaturan</button>
 </div></div>
 
 <div class="modal" id="chatMenu"><div class="card">
@@ -281,6 +339,10 @@ P.info="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 1
 P.out="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z";
 P.person="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z";
 P.hangup="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z";
+P.key="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z";
+P.lock="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z";
+P.bell="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z";
+P.mail="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z";
 function ic(n,s){s=s||24;return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="currentColor"><path d="'+(P[n]||'')+'"/></svg>'}
 document.querySelectorAll('[data-i]').forEach(function(el){el.innerHTML=ic(el.getAttribute('data-i'))});
 </script>
