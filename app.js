@@ -1,5 +1,5 @@
-const SB_URL = 'https://mccctqiokfdsfbelxcxt.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jY2N0cWlva2Zkc2ZiZWx4Y3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjIwMTAsImV4cCI6MjExMjAzODAxMH0.bVp4dzj6Fwb8nUIP3Dok4KpnfyPpyivmP2tKGATyWrI';
+const SB_URL = 'https://GANTI-PROJECT.supabase.co';
+const SB_KEY = 'GANTI-ANON-KEY';
 const ADMIN_PHONE = '62882006038555';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
@@ -111,7 +111,7 @@ function renderList() {
   $('chatList').innerHTML = ids.map(id => {
     const p = peers[id] || { name: '...' };
     const arr = getCache(id), last = arr[arr.length - 1];
-    const prev = last ? (last.kind === 'voice' ? 'Voice note' : last.content) : 'Belum ada pesan';
+    const prev = last ? (last.kind === 'voice' ? 'Voice note' : last.kind === 'image' ? 'Foto' : last.content) : 'Belum ada pesan';
     const tm = last ? new Date(last.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
     return `<div class="row" data-id="${id}"><div class="av">${avHtml(p)}</div>
       <div class="mid"><div class="nm">${esc(p.name)} ${p.verified ? BADGE : ''}</div>
@@ -155,7 +155,7 @@ function renderMsgs() {
   if (!peer) return;
   $('msgs').innerHTML = getCache(peer.id).map(m => {
     const mine = m.sender_id === me.id;
-    const body = m.kind === 'voice' ? `<audio controls src="${esc(m.media_url)}"></audio>` : esc(m.content);
+    const body = m.kind === 'image' ? `<img class="pimg" src="${esc(m.media_url)}">` : m.kind === 'voice' ? `<audio controls src="${esc(m.media_url)}"></audio>` : esc(m.content);
     const t = new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
     return `<div class="bub ${mine ? 'me' : ''} ${String(m.id).startsWith('tmp') ? 'q' : ''}">${body}<small>${t}${mine && !String(m.id).startsWith('tmp') ? TICK : ''}</small></div>`;
   }).join('');
@@ -184,7 +184,7 @@ function onIncoming(r) {
     if (i >= 0) { arr.splice(i, 1); jset(cacheKey(pid), arr); }
   }
   addPeer(pid); putMsg(pid, r);
-  if (r.sender_id !== me.id && !(peer && peer.id === pid && !document.hidden)) notifyUser('chat', (peers[pid] && peers[pid].name) || 'Pesan baru', r.kind === 'voice' ? 'Pesan suara' : r.content);
+  if (r.sender_id !== me.id && !(peer && peer.id === pid && !document.hidden)) notifyUser('chat', (peers[pid] && peers[pid].name) || 'Pesan baru', r.kind === 'voice' ? 'Pesan suara' : r.kind === 'image' ? 'Foto' : r.content);
   if (peer && peer.id === pid) renderMsgs();
   renderList();
 }
@@ -511,6 +511,32 @@ window.handleBack = () => {
   const cur = document.querySelector('.screen.on');
   if (cur && BACK_BTN[cur.id]) { $(BACK_BTN[cur.id]).click(); return 'handled'; }
   return 'exit';
+};
+
+// ---------- KIRIM FOTO ----------
+$('btnAttach').onclick = () => { if (peer) $('inPhoto').click(); };
+async function shrinkImage(f) {
+  try {
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return (await new Promise(res => c.toBlob(res, 'image/jpeg', 0.8))) || f;
+  } catch (e) { return f; }
+}
+$('inPhoto').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f || !peer || !me) return;
+  const blob = await shrinkImage(f);
+  const path = `img/${me.id}/${Date.now()}.jpg`;
+  const up = await sb.storage.from('media').upload(path, blob, { contentType: blob.type || 'image/jpeg' });
+  if (up.error) return alert('Gagal kirim foto: ' + up.error.message);
+  const url = sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+  const { data, error } = await sb.from('messages').insert({ sender_id: me.id, receiver_id: peer.id, kind: 'image', media_url: url }).select().single();
+  if (error) return alert(error.message);
+  addPeer(peer.id); putMsg(peer.id, data); renderMsgs(); renderList();
 };
 
 // ---------- INIT ----------

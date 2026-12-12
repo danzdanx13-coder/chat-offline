@@ -192,6 +192,7 @@ input,textarea,#ob input,.b{-webkit-user-select:text;user-select:text}
 .tg.on{background:var(--green)}
 .tg.on::after{left:23px}
 .shdr{padding:18px 20px 8px;font-size:14px;font-weight:600;color:var(--sub)}
+.pimg{display:block;max-width:240px;width:100%;border-radius:8px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -233,6 +234,8 @@ input,textarea,#ob input,.b{-webkit-user-select:text;user-select:text}
   </div>
   <div class="msgs" id="msgs"></div>
   <div class="bar">
+    <button class="ico" id="btnAttach" data-i="img" aria-label="Kirim foto" style="color:var(--sub)"></button>
+    <input type="file" id="inPhoto" accept="image/*" class="avin">
     <input id="inMsg" placeholder="Ketik pesan" autocomplete="off">
     <button class="ico" id="btnMic" data-i="mic" style="color:var(--sub)" aria-label="Voice note"></button>
     <button class="send" id="btnSend" data-i="send" aria-label="Kirim"></button>
