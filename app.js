@@ -1,5 +1,5 @@
-const SB_URL = 'https://GANTI-PROJECT.supabase.co';
-const SB_KEY = 'GANTI-ANON-KEY';
+const SB_URL = 'https://mccctqiokfdsfbelxcxt.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jY2N0cWlva2Zkc2ZiZWx4Y3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjIwMTAsImV4cCI6MjExMjAzODAxMH0.bVp4dzj6Fwb8nUIP3Dok4KpnfyPpyivmP2tKGATyWrI';
 const ADMIN_PHONE = '62882006038555';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
